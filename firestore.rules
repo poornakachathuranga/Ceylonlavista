@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /tripRequests/{requestId} {
+      // Public visitors may submit a validated inquiry. Reading and editing are admin-only.
+      allow create: if request.resource.data.keys().hasAll([
+          'interest', 'duration', 'travelDate', 'travelers', 'name', 'email', 'phone', 'consent', 'source', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'interest', 'duration', 'travelDate', 'travelers', 'name', 'email', 'phone', 'consent', 'source', 'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('.*@.*\\..*')
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 40
+        && request.resource.data.interest is string
+        && request.resource.data.interest.size() <= 100
+        && request.resource.data.duration is string
+        && request.resource.data.travelers is string
+        && (request.resource.data.travelDate == null || request.resource.data.travelDate is string)
+        && request.resource.data.consent == true
+        && request.resource.data.source == 'homepage'
+        && request.resource.data.createdAt == request.time;
+
+      allow read, update, delete: if false;
+    }
+  }
+}
+
